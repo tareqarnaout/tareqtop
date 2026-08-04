@@ -1,4 +1,4 @@
-module task-manager-terminal
+module tareqtop
 
 go 1.24.0
 

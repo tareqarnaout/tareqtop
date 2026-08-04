@@ -349,7 +349,7 @@ func (a *monitorApp) render() {
 	ui.ClearBackground(colorBackground)
 	if w < 78 || h < 28 {
 		message := widgets.NewParagraph()
-		block(&message.Block, "PROCTOP")
+		block(&message.Block, "TAREQTOP")
 		message.Text = fmt.Sprintf("Terminal too small\n\nResize to at least 78 × 28\nCurrent: %d × %d", w, h)
 		message.TextStyle = ui.NewStyle(colorText)
 		message.TextAlignment = ui.AlignCenter
@@ -364,7 +364,7 @@ func (a *monitorApp) render() {
 	header.Border = false
 	header.BackgroundColor = colorBackground
 	header.TextStyle = ui.NewStyle(colorText)
-	header.Text = fmt.Sprintf("  [PROCTOP](fg:cyan,mod:bold) [linux process monitor](fg:grey)%-*s%s", max(1, w-58), "", a.snapshot.CapturedAt.Format("Mon Jan 02  15:04:05"))
+	header.Text = fmt.Sprintf("  [TAREQTOP](fg:cyan,mod:bold) [linux process monitor](fg:grey)%-*s%s", max(1, w-59), "", a.snapshot.CapturedAt.Format("Mon Jan 02  15:04:05"))
 	header.VerticalAlignment = ui.AlignMiddle
 	header.SetRect(0, 0, w, 3)
 	items = append(items, header)

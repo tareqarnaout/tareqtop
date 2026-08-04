@@ -1,4 +1,4 @@
-# Proctop
+# TareqTop
 
 A polished, keyboard-first Linux process manager inspired by `htop`, built with [gotui v5](https://github.com/metaspartan/gotui).
 
@@ -33,6 +33,6 @@ go run .
 | `F9` / `K` | Send SIGTERM after confirmation |
 | `q` | Quit |
 
-Process termination is limited by the permissions of the user running Proctop. The full dashboard requires a terminal of at least 78×28.
+Process termination is limited by the permissions of the user running TareqTop. The full dashboard requires a terminal of at least 78×28.
 
-The zoom controls change the table's row density inside Proctop. Terminal font-size zoom remains controlled by your terminal emulator.
+The zoom controls change the table's row density inside TareqTop. Terminal font-size zoom remains controlled by your terminal emulator.
