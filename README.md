@@ -4,12 +4,23 @@ A polished, keyboard-first Linux process manager inspired by `htop`, built with 
 
 It reads live metrics directly from Linux `/proc`; no daemon or elevated privileges are required for monitoring. The dashboard includes CPU and memory meters plus independent Disk I/O and Network receive/send sparklines.
 
+## Demo
+
+![TareqTop process monitor demo](image.png)
+
 ## Run
 
-R equires Go 1.24 or newer.
+Requires Go 1.25 or newer.
 
 ```sh
 go run .
+```
+
+TareqTop starts in read-only mode. To explicitly enable its confirmed SIGTERM
+action:
+
+```sh
+go run . --allow-terminate
 ```
 
 ## Controls
@@ -30,12 +41,25 @@ go run .
 | `/` | Filter by command, user, or PID |
 | `Esc` | Clear the active filter |
 | `F5` / `r` | Refresh immediately |
-| `F9` / `K` | Send SIGTERM after confirmation |
+| `F9` / `K` | Send SIGTERM after confirmation when started with `--allow-terminate` |
 | `q` | Quit |
 
 Process termination is limited by the permissions of the user running TareqTop. The full dashboard requires a terminal of at least 78×28.
 
 The zoom controls change the table's row density inside TareqTop. Terminal font-size zoom remains controlled by your terminal emulator.
+
+## Production safety
+
+- Run TareqTop as an unprivileged account. Root is not needed for normal
+  monitoring and can expose information from every process.
+- The default read-only mode cannot signal processes. Use
+  `--allow-terminate` only during intentional administrative sessions.
+- Process text is sanitized before terminal rendering, and reads of
+  process-controlled `/proc` files are bounded.
+- TareqTop does not inspect process environment variables; Flatpak grouping
+  uses the non-secret `.flatpak-info` metadata file.
+- When termination is enabled, TareqTop uses Linux pidfds and verifies process
+  start time before signaling, preventing PID-reuse mistakes.
 
 ## COPR
 
@@ -44,3 +68,6 @@ For a COPR SCM package connected to this GitHub repository, select
 `.copr/Makefile` target creates the versioned source archive, vendors the Go
 modules, and builds the SRPM. Using the `rpkg` method requires a separate
 dist-git lookaside source archive and will fail for this repository.
+
+Enable Fedora 43 and newer COPR chroots. Fedora 42 only provides Go 1.24,
+while TareqTop's security-fixed dependencies require Go 1.25 or newer.

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -12,26 +13,34 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 type Process struct {
-	PID      int
-	PPID     int
-	App      string
-	AppKey   string
-	appBound bool
-	User     string
-	Priority int
-	Nice     int
-	Virtual  uint64
-	Resident uint64
-	CPU      float64
-	Memory   float64
-	CPUTime  uint64
-	State    string
-	Threads  int
-	Command  string
+	PID       int
+	PPID      int
+	App       string
+	AppKey    string
+	appBound  bool
+	User      string
+	Priority  int
+	Nice      int
+	Virtual   uint64
+	Resident  uint64
+	CPU       float64
+	Memory    float64
+	CPUTime   uint64
+	StartTime uint64
+	State     string
+	Threads   int
+	Command   string
 }
+
+const (
+	maxProcCommandBytes  = 64 << 10
+	maxProcMetadataBytes = 64 << 10
+)
 
 type Snapshot struct {
 	CPUPercent         float64
@@ -328,7 +337,7 @@ func readUptime(path string) (time.Duration, error) {
 
 func (s *Sampler) readProcess(pid int, memoryTotal uint64) (Process, uint64, error) {
 	dir := filepath.Join(s.procRoot, strconv.Itoa(pid))
-	data, err := os.ReadFile(filepath.Join(dir, "stat"))
+	data, err := readLimitedFile(filepath.Join(dir, "stat"), maxProcMetadataBytes)
 	if err != nil {
 		return Process{}, 0, err
 	}
@@ -351,21 +360,23 @@ func (s *Sampler) readProcess(pid int, memoryTotal uint64) (Process, uint64, err
 		return value
 	}
 	utime, stime := parseUint(11), parseUint(12)
-	residentPages := parseInt(21)
-	if residentPages < 0 {
-		residentPages = 0
+	residentPages := parseUint(21)
+	pageSize := uint64(os.Getpagesize()) // #nosec G115 -- Go guarantees a positive page-size int.
+	residentBytes := ^uint64(0)
+	if pageSize == 0 || residentPages <= (^uint64(0))/pageSize {
+		residentBytes = residentPages * pageSize
 	}
 	process := Process{
 		PID: pid, PPID: int(parseInt(1)), State: fields[0], Priority: int(parseInt(15)), Nice: int(parseInt(16)),
-		Threads: int(parseInt(17)), Virtual: parseUint(20), Resident: uint64(residentPages) * uint64(os.Getpagesize()),
-		CPUTime: utime + stime, Command: comm,
+		Threads: int(parseInt(17)), Virtual: parseUint(20), Resident: residentBytes,
+		CPUTime: utime + stime, StartTime: parseUint(19), Command: comm,
 	}
 	process.App = applicationName(comm)
 	process.AppKey = "exe:" + strings.ToLower(comm)
 	if memoryTotal > 0 {
 		process.Memory = float64(process.Resident) / float64(memoryTotal) * 100
 	}
-	if command, err := os.ReadFile(filepath.Join(dir, "cmdline")); err == nil && len(command) > 0 {
+	if command, err := readLimitedFile(filepath.Join(dir, "cmdline"), maxProcCommandBytes); err == nil && len(command) > 0 {
 		process.Command = strings.TrimSpace(strings.ReplaceAll(string(command), "\x00", " "))
 	}
 	if executable, err := os.Readlink(filepath.Join(dir, "exe")); err == nil && executable != "" {
@@ -373,14 +384,61 @@ func (s *Sampler) readProcess(pid int, memoryTotal uint64) (Process, uint64, err
 		process.App = applicationName(filepath.Base(executable))
 		process.AppKey = "exe:" + strings.ToLower(executable)
 	}
-	if id := readFlatpakID(filepath.Join(dir, "environ")); id != "" {
-		process.App, process.AppKey, process.appBound = applicationIDName(id), "app:"+strings.ToLower(id), true
-	}
 	if id := readCgroupAppID(filepath.Join(dir, "cgroup")); id != "" {
+		process.App, process.AppKey, process.appBound = applicationIDName(id), "app:"+strings.ToLower(id), true
+	} else if id := readFlatpakID(filepath.Join(dir, "root", ".flatpak-info")); id != "" {
 		process.App, process.AppKey, process.appBound = applicationIDName(id), "app:"+strings.ToLower(id), true
 	}
 	process.User = s.readUsername(filepath.Join(dir, "status"))
 	return process, utime + stime, nil
+}
+
+func readLimitedFile(path string, limit int64) ([]byte, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return io.ReadAll(io.LimitReader(file, limit))
+}
+
+func readProcessStartTime(path string) (uint64, error) {
+	data, err := readLimitedFile(path, maxProcMetadataBytes)
+	if err != nil {
+		return 0, err
+	}
+	line := string(data)
+	close := strings.LastIndexByte(line, ')')
+	if close < 0 || close+2 >= len(line) {
+		return 0, errors.New("invalid process stat")
+	}
+	fields := strings.Fields(line[close+2:])
+	if len(fields) <= 19 {
+		return 0, errors.New("short process stat")
+	}
+	return strconv.ParseUint(fields[19], 10, 64)
+}
+
+// terminate uses a pidfd and revalidates process start time, preventing an
+// unrelated process from being signaled if Linux reused the sampled PID.
+func (s *Sampler) terminate(process Process) error {
+	pidfd, err := unix.PidfdOpen(process.PID, 0)
+	if err != nil {
+		return fmt.Errorf("open pidfd: %w", err)
+	}
+	defer unix.Close(pidfd)
+
+	startTime, err := readProcessStartTime(filepath.Join(s.procRoot, strconv.Itoa(process.PID), "stat"))
+	if err != nil {
+		return fmt.Errorf("revalidate process: %w", err)
+	}
+	if process.StartTime == 0 || startTime != process.StartTime {
+		return errors.New("process identity changed")
+	}
+	if err := unix.PidfdSendSignal(pidfd, unix.SIGTERM, nil, 0); err != nil {
+		return fmt.Errorf("send SIGTERM: %w", err)
+	}
+	return nil
 }
 
 func resolveProcessGroups(processes []Process) {
@@ -409,20 +467,28 @@ func resolveProcessGroups(processes []Process) {
 }
 
 func readFlatpakID(path string) string {
-	data, err := os.ReadFile(path)
+	data, err := readLimitedFile(path, maxProcMetadataBytes)
 	if err != nil {
 		return ""
 	}
-	for _, variable := range strings.Split(string(data), "\x00") {
-		if id, ok := strings.CutPrefix(variable, "FLATPAK_ID="); ok {
-			return strings.TrimSpace(id)
+	inApplicationSection := false
+	for _, rawLine := range strings.Split(string(data), "\n") {
+		line := strings.TrimSpace(rawLine)
+		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
+			inApplicationSection = line == "[Application]"
+			continue
+		}
+		if inApplicationSection {
+			if id, ok := strings.CutPrefix(line, "name="); ok {
+				return strings.TrimSpace(id)
+			}
 		}
 	}
 	return ""
 }
 
 func readCgroupAppID(path string) string {
-	data, err := os.ReadFile(path)
+	data, err := readLimitedFile(path, maxProcMetadataBytes)
 	if err != nil {
 		return ""
 	}

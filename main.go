@@ -1,7 +1,9 @@
 package main
 
 import (
+	"flag"
 	"log"
+	"os"
 	"time"
 	"unicode/utf8"
 
@@ -9,13 +11,20 @@ import (
 )
 
 func main() {
+	allowTerminate := flag.Bool("allow-terminate", false, "allow sending SIGTERM to selected processes")
+	flag.Parse()
+
 	if err := ui.Init(); err != nil {
 		log.Fatalf("failed to initialize gotui: %v", err)
 	}
 	defer ui.Close()
 
 	app := newMonitorApp()
+	app.allowTerminate = *allowTerminate
 	app.refresh()
+	if os.Geteuid() == 0 {
+		app.status = "Warning: running as root; an unprivileged account is safer"
+	}
 	app.render()
 
 	ticker := time.NewTicker(time.Second)

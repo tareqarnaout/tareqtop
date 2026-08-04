@@ -1,8 +1,11 @@
 module tareqtop
 
-go 1.24.0
+go 1.25.0
 
-require github.com/metaspartan/gotui/v5 v5.0.3
+require (
+	github.com/metaspartan/gotui/v5 v5.0.3
+	golang.org/x/sys v0.39.0
+)
 
 require (
 	github.com/clipperhouse/uax29/v2 v2.2.0 // indirect
@@ -12,8 +15,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.19 // indirect
 	github.com/mitchellh/go-wordwrap v1.0.1 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
-	golang.org/x/image v0.34.0 // indirect
-	golang.org/x/sys v0.39.0 // indirect
+	golang.org/x/image v0.39.0 // indirect
 	golang.org/x/term v0.38.0 // indirect
-	golang.org/x/text v0.32.0 // indirect
+	golang.org/x/text v0.36.0 // indirect
 )

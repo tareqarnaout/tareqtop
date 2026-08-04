@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -214,5 +215,60 @@ func TestZoomDensityIsClamped(t *testing.T) {
 	app.adjustZoom(-5)
 	if app.zoom != -1 || app.zoomLabel() != "compact" {
 		t.Fatalf("zoom out = %d (%s)", app.zoom, app.zoomLabel())
+	}
+}
+
+func TestSanitizeDisplayText(t *testing.T) {
+	input := "[fake](fg:red)\x1b]8;;https://example.com\aClick\x1b]8;;\a\u202eexe"
+	got := sanitizeDisplayText(input)
+	if got != "［fake］(fg:red)］8;;https://example.comClick］8;;exe" {
+		t.Fatalf("sanitizeDisplayText = %q", got)
+	}
+	if strings.ContainsAny(got, "[]\x1b\a") {
+		t.Fatalf("unsafe display characters remain in %q", got)
+	}
+}
+
+func TestReadProcessStartTime(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir, "stat", "123 (worker) S 1 0 0 0 0 0 0 0 0 0 10 5 0 0 20 0 1 0 4242 1000 2\n")
+	got, err := readProcessStartTime(filepath.Join(dir, "stat"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != 4242 {
+		t.Fatalf("start time = %d, want 4242", got)
+	}
+}
+
+func TestReadFlatpakIDFromMetadata(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir, ".flatpak-info", "[Application]\nname=org.example.App\nruntime=example\n")
+	if got := readFlatpakID(filepath.Join(dir, ".flatpak-info")); got != "org.example.App" {
+		t.Fatalf("Flatpak ID = %q", got)
+	}
+}
+
+func TestReadLimitedFileCapsProcessText(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir, "cmdline", strings.Repeat("x", 128))
+	got, err := readLimitedFile(filepath.Join(dir, "cmdline"), 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 16 {
+		t.Fatalf("bounded read returned %d bytes, want 16", len(got))
+	}
+}
+
+func TestTerminationIsOptIn(t *testing.T) {
+	app := newMonitorApp()
+	app.snapshot.Processes = []Process{{PID: 100, StartTime: 1}}
+	app.beginTerminate()
+	if app.confirming {
+		t.Fatal("termination confirmation opened in read-only mode")
+	}
+	if !strings.Contains(app.status, "--allow-terminate") {
+		t.Fatalf("unexpected read-only status: %q", app.status)
 	}
 }

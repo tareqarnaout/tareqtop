@@ -6,8 +6,8 @@ import (
 	"os"
 	"sort"
 	"strings"
-	"syscall"
 	"time"
+	"unicode"
 
 	ui "github.com/metaspartan/gotui/v5"
 	"github.com/metaspartan/gotui/v5/widgets"
@@ -43,6 +43,7 @@ type monitorApp struct {
 	searching        bool
 	confirming       bool
 	helping          bool
+	allowTerminate   bool
 	input            *widgets.Input
 	table            *widgets.Table
 	tableTop         int
@@ -207,6 +208,11 @@ func (a *monitorApp) applyFrozenOrder(entries []displayEntry) []displayEntry {
 	sort.SliceStable(entries, func(i, j int) bool {
 		return positions[entryIdentity(entries[i])] < positions[entryIdentity(entries[j])]
 	})
+	// Drop exited PIDs so a long-lived frozen view cannot grow without bound.
+	a.frozenOrder = make(map[string]int, len(entries))
+	for index, entry := range entries {
+		a.frozenOrder[entryIdentity(entry)] = index
+	}
 	return entries
 }
 
@@ -303,6 +309,10 @@ func (a *monitorApp) beginSearch() {
 }
 
 func (a *monitorApp) beginTerminate() {
+	if !a.allowTerminate {
+		a.status = "Read-only mode · restart with --allow-terminate to enable SIGTERM"
+		return
+	}
 	if a.selectedProcess() != nil {
 		a.confirming = true
 	}
@@ -324,7 +334,7 @@ func (a *monitorApp) terminateSelected() {
 			failed++
 			continue
 		}
-		if err := syscall.Kill(process.PID, syscall.SIGTERM); err != nil {
+		if err := a.sampler.terminate(process); err != nil {
 			failed++
 		} else {
 			sent++
@@ -436,14 +446,19 @@ func (a *monitorApp) render() {
 		freezeLabel = "Resume"
 	}
 	if w < 110 {
-		footer.Text = " [F1](fg:cyan,mod:bold) Help  [F9](fg:crimson,mod:bold) Term  [g](fg:cyan,mod:bold) Apps  [f](fg:cyan,mod:bold) " + freezeLabel + "  [+/-](fg:cyan,mod:bold) Zoom  [q](fg:grey,mod:bold) Quit"
+		footer.Text = " [F1](fg:cyan,mod:bold) Help  [g](fg:cyan,mod:bold) Apps  [f](fg:cyan,mod:bold) " + freezeLabel + "  [+/-](fg:cyan,mod:bold) Zoom  [q](fg:grey,mod:bold) Quit"
 	} else {
-		footer.Text = " [F1](fg:cyan,mod:bold) Help  [F5](fg:cyan,mod:bold) Refresh  [F9](fg:crimson,mod:bold) Terminate  [g](fg:cyan,mod:bold) Apps  [Enter](fg:cyan,mod:bold) Expand  [f](fg:cyan,mod:bold) " + freezeLabel + "  [+/-](fg:cyan,mod:bold) Zoom  [p](fg:cyan,mod:bold) CPU  [m](fg:cyan,mod:bold) Memory  [/](fg:cyan,mod:bold) Filter  [q](fg:grey,mod:bold) Quit"
+		footer.Text = " [F1](fg:cyan,mod:bold) Help  [F5](fg:cyan,mod:bold) Refresh  [g](fg:cyan,mod:bold) Apps  [Enter](fg:cyan,mod:bold) Expand  [f](fg:cyan,mod:bold) " + freezeLabel + "  [+/-](fg:cyan,mod:bold) Zoom  [p](fg:cyan,mod:bold) CPU  [m](fg:cyan,mod:bold) Memory  [/](fg:cyan,mod:bold) Filter  [q](fg:grey,mod:bold) Quit"
+	}
+	if a.allowTerminate {
+		footer.Text += "  [F9](fg:crimson,mod:bold) Terminate"
+	} else {
+		footer.Text += "  [READ ONLY](fg:green,mod:bold)"
 	}
 	if a.query != "" {
-		footer.Text += "  [ FILTER: " + a.query + " ](fg:yellow,mod:bold)"
+		footer.Text += "  [ FILTER: " + sanitizeDisplayText(a.query) + " ](fg:yellow,mod:bold)"
 	} else if a.status != "" {
-		footer.Text += "  [" + a.status + "](fg:yellow)"
+		footer.Text += "  [" + sanitizeDisplayText(a.status) + "](fg:yellow)"
 	}
 	footer.SetRect(0, h-3, w, h)
 	items = append(items, footer)
@@ -543,7 +558,7 @@ func (a *monitorApp) processTable(width, height int) *widgets.Table {
 		} else if entry.Child {
 			commandLabel = "  ↳ " + process.Command
 		}
-		command := truncate(sanitizeCommand(commandLabel), max(1, commandWidth-1))
+		command := truncate(sanitizeDisplayText(commandLabel), max(1, commandWidth-1))
 		if a.zoom > 0 {
 			command += "\n "
 		}
@@ -553,11 +568,13 @@ func (a *monitorApp) processTable(width, height int) *widgets.Table {
 			cpuCell = selectedCPUCell(process.CPU, tier > 0)
 			memoryCell = fmt.Sprintf("%4.1f%%  %5.2fG", process.Memory, float64(process.Resident)/float64(uint64(1)<<30))
 		}
-		row := []string{pidLabel, truncate(process.User, 8), formatBytes(process.Resident), cpuCell, memoryCell, formatCPUTime(process.CPUTime), process.State, command}
+		user := sanitizeDisplayText(process.User)
+		state := sanitizeDisplayText(process.State)
+		row := []string{pidLabel, truncate(user, 8), formatBytes(process.Resident), cpuCell, memoryCell, formatCPUTime(process.CPUTime), state, command}
 		if tier == 1 {
-			row = []string{pidLabel, truncate(process.User, 10), fmt.Sprintf("%d", process.Priority), fmt.Sprintf("%d", process.Nice), formatBytes(process.Resident), cpuCell, memoryCell, formatCPUTime(process.CPUTime), process.State, command}
+			row = []string{pidLabel, truncate(user, 10), fmt.Sprintf("%d", process.Priority), fmt.Sprintf("%d", process.Nice), formatBytes(process.Resident), cpuCell, memoryCell, formatCPUTime(process.CPUTime), state, command}
 		} else if tier == 2 {
-			row = []string{pidLabel, truncate(process.User, 10), fmt.Sprintf("%d", process.Priority), fmt.Sprintf("%d", process.Nice), formatBytes(process.Virtual), formatBytes(process.Resident), cpuCell, memoryCell, formatCPUTime(process.CPUTime), process.State, command}
+			row = []string{pidLabel, truncate(user, 10), fmt.Sprintf("%d", process.Priority), fmt.Sprintf("%d", process.Nice), formatBytes(process.Virtual), formatBytes(process.Resident), cpuCell, memoryCell, formatCPUTime(process.CPUTime), state, command}
 		}
 		table.Rows = append(table.Rows, row)
 		if entry.Group != nil && !entry.Child {
@@ -604,9 +621,9 @@ func (a *monitorApp) confirmModal(w, h int) ui.Drawable {
 	entry := a.selectedEntry()
 	text := "The process is no longer available."
 	if entry != nil && entry.Group != nil && !entry.Child {
-		text = fmt.Sprintf("Send SIGTERM to %d processes in %s?\n\n[y / Enter] confirm    [n / Esc] cancel", len(entry.Group.Processes), entry.Group.Name)
+		text = fmt.Sprintf("Send SIGTERM to %d processes in %s?\n\n[y / Enter] confirm    [n / Esc] cancel", len(entry.Group.Processes), sanitizeDisplayText(entry.Group.Name))
 	} else if entry != nil {
-		text = fmt.Sprintf("Send SIGTERM to PID %d?\n\n%s\n\n[y / Enter] confirm    [n / Esc] cancel", entry.Process.PID, truncate(entry.Process.Command, 60))
+		text = fmt.Sprintf("Send SIGTERM to PID %d?\n\n%s\n\n[y / Enter] confirm    [n / Esc] cancel", entry.Process.PID, truncate(sanitizeDisplayText(entry.Process.Command), 60))
 	}
 	modal := widgets.NewParagraph()
 	block(&modal.Block, "CONFIRM TERMINATE")
@@ -627,7 +644,11 @@ func (a *monitorApp) helpModal(w, h int) ui.Drawable {
 	block(&modal.Block, "KEYBOARD HELP")
 	modal.BorderStyle = ui.NewStyle(colorBlue)
 	modal.TextStyle = ui.NewStyle(colorText)
-	modal.Text = "[NAVIGATION](fg:cyan,mod:bold)\n  ↑ / k, ↓ / j       Select row\n  PgUp / PgDn        Jump 10 rows\n  Home / End         First / last row\n\n[READABILITY](fg:cyan,mod:bold)\n  f Freeze / resume row order (metrics stay live)\n  + / - Comfortable / compact rows\n  0 Reset row density\n\n[APPS VIEW](fg:cyan,mod:bold)\n  g Toggle grouped applications\n  Enter Expand / collapse selected app\n\n[SORT & FILTER](fg:cyan,mod:bold)\n  p CPU   m Memory   t Time   n PID\n  / Filter by command, user, or PID\n\n[ACTIONS](fg:cyan,mod:bold)\n  F5 / r Refresh now\n  F9 / K Send SIGTERM (asks first)\n  q Quit\n\n[Esc / F1](fg:grey) close help"
+	actionHelp := "  Read-only mode (use --allow-terminate to enable SIGTERM)"
+	if a.allowTerminate {
+		actionHelp = "  F9 / K Send SIGTERM (asks first)"
+	}
+	modal.Text = "[NAVIGATION](fg:cyan,mod:bold)\n  ↑ / k, ↓ / j       Select row\n  PgUp / PgDn        Jump 10 rows\n  Home / End         First / last row\n\n[READABILITY](fg:cyan,mod:bold)\n  f Freeze / resume row order (metrics stay live)\n  + / - Comfortable / compact rows\n  0 Reset row density\n\n[APPS VIEW](fg:cyan,mod:bold)\n  g Toggle grouped applications\n  Enter Expand / collapse selected app\n\n[SORT & FILTER](fg:cyan,mod:bold)\n  p CPU   m Memory   t Time   n PID\n  / Filter by command, user, or PID\n\n[ACTIONS](fg:cyan,mod:bold)\n  F5 / r Refresh now\n" + actionHelp + "\n  q Quit\n\n[Esc / F1](fg:grey) close help"
 	modalWidth, modalHeight := min(66, w-8), min(28, h-4)
 	x, y := (w-modalWidth)/2, (h-modalHeight)/2
 	modal.SetRect(x, y, x+modalWidth, y+modalHeight)
@@ -784,8 +805,24 @@ func truncate(value string, width int) string {
 	return string(runes[:width-1]) + "…"
 }
 
-func sanitizeCommand(command string) string {
-	command = strings.ReplaceAll(command, "\n", " ")
-	command = strings.ReplaceAll(command, "\r", " ")
-	return command
+func sanitizeDisplayText(value string) string {
+	var result strings.Builder
+	result.Grow(len(value))
+	for _, character := range value {
+		switch {
+		case character == '[':
+			// gotui treats ASCII square brackets as the start of style markup.
+			result.WriteRune('［')
+		case character == ']':
+			result.WriteRune('］')
+		case character == '\n' || character == '\r' || character == '\t':
+			result.WriteByte(' ')
+		case unicode.IsControl(character) || unicode.In(character, unicode.Cf):
+			// Strip terminal controls and invisible directional formatting.
+			continue
+		default:
+			result.WriteRune(character)
+		}
+	}
+	return result.String()
 }
