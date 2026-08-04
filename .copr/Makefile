@@ -6,6 +6,7 @@ ARCHIVE := $(NAME)-$(VERSION).tar.gz
 .PHONY: srpm
 srpm:
 	@command -v go >/dev/null 2>&1 || dnf -y install golang
+	@command -v git >/dev/null 2>&1 || dnf -y install git-core
 	@command -v rpmbuild >/dev/null 2>&1 || dnf -y install rpm-build
 	@set -eu; \
 	workdir=$$(mktemp -d); \
