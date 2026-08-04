@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://img.shields.io/badge/THIS_PROJECT_WAS_VIBE_CODED-USING_CODEX-red?style=for-the-badge" alt="This project was vibe coded using Codex">
+</p>
+
 # TareqTop
 
 A polished, keyboard-first Linux process manager inspired by `htop`, built with [gotui v5](https://github.com/metaspartan/gotui).
@@ -7,6 +11,21 @@ It reads live metrics directly from Linux `/proc`; no daemon or elevated privile
 ## Demo
 
 ![TareqTop process monitor demo](image.png)
+
+## Install on Fedora
+
+Fedora 43 or newer:
+
+```sh
+sudo dnf copr enable tareqarnaout/tareqtop
+sudo dnf install tareqtop
+```
+
+Then launch it in read-only mode:
+
+```sh
+tareqtop
+```
 
 ## Run
 
