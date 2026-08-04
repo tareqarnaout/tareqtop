@@ -36,3 +36,11 @@ go run .
 Process termination is limited by the permissions of the user running TareqTop. The full dashboard requires a terminal of at least 78×28.
 
 The zoom controls change the table's row density inside TareqTop. Terminal font-size zoom remains controlled by your terminal emulator.
+
+## COPR
+
+For a COPR SCM package connected to this GitHub repository, select
+**Make SRPM** (`make_srpm`) as the SRPM build method. The
+`.copr/Makefile` target creates the versioned source archive, vendors the Go
+modules, and builds the SRPM. Using the `rpkg` method requires a separate
+dist-git lookaside source archive and will fail for this repository.
