@@ -6,7 +6,7 @@ It reads live metrics directly from Linux `/proc`; no daemon or elevated privile
 
 ## Run
 
-Requires Go 1.24 or newer.
+R equires Go 1.24 or newer.
 
 ```sh
 go run .
