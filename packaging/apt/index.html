@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TareqTop APT Repository</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 3rem auto; padding: 0 1rem; color: #18212b; }
+    pre { overflow-x: auto; padding: 1rem; border-radius: .5rem; background: #f3f5f7; }
+    code { font-family: ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <h1>TareqTop APT Repository</h1>
+  <p>Signed Debian packages for the TareqTop terminal process monitor.</p>
+  <pre><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://tareqarnaout.github.io/tareqtop/tareqtop-archive-keyring.gpg \
+  | sudo tee /etc/apt/keyrings/tareqtop-archive-keyring.gpg &gt;/dev/null
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/tareqtop-archive-keyring.gpg] https://tareqarnaout.github.io/tareqtop stable main" \
+  | sudo tee /etc/apt/sources.list.d/tareqtop.list
+sudo apt update
+sudo apt install tareqtop</code></pre>
+  <p><a href="https://github.com/tareqarnaout/tareqtop">Source code and documentation</a></p>
+</body>
+</html>

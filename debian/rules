@@ -1,0 +1,17 @@
+#!/usr/bin/make -f
+
+export DH_VERBOSE = 1
+export CGO_ENABLED = 0
+export GOFLAGS = -mod=readonly
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	go build -buildvcs=false -trimpath -ldflags="-s -w" -o tareqtop .
+
+override_dh_auto_test:
+	go test ./...
+
+override_dh_auto_install:
+	install -Dpm 0755 tareqtop debian/tareqtop/usr/bin/tareqtop

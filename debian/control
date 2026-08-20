@@ -1,0 +1,18 @@
+Source: tareqtop
+Section: utils
+Priority: optional
+Maintainer: Tareq <tar20221111@std.psut.edu.jo>
+Build-Depends: debhelper-compat (= 13), golang-any (>= 2:1.25~)
+Standards-Version: 4.7.0
+Homepage: https://github.com/tareqarnaout/tareqtop
+Vcs-Browser: https://github.com/tareqarnaout/tareqtop
+Vcs-Git: https://github.com/tareqarnaout/tareqtop.git
+Rules-Requires-Root: no
+
+Package: tareqtop
+Architecture: any
+Depends: ${misc:Depends}
+Description: keyboard-first Linux process monitor for the terminal
+ TareqTop displays live CPU, memory, disk, network, and process statistics
+ using a responsive terminal interface. Monitoring reads directly from procfs
+ and does not require a daemon or elevated privileges.

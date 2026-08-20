@@ -1,0 +1,116 @@
+{
+  "go.mod": {
+    "mtime": 1785856435.6715274,
+    "seen": 1787222565.706077,
+    "ast_hash": "e3c35e6b8ed0c2dbe83560f57b4f288a",
+    "semantic_hash": "e3c35e6b8ed0c2dbe83560f57b4f288a"
+  },
+  "main.go": {
+    "mtime": 1785856146.843112,
+    "seen": 1787222565.7060819,
+    "ast_hash": "134c30a323458b8537716c4940e11d94",
+    "semantic_hash": "134c30a323458b8537716c4940e11d94"
+  },
+  "system.go": {
+    "mtime": 1785856546.409051,
+    "seen": 1787222565.706084,
+    "ast_hash": "408ae12577837cfb393a9241de8162ef",
+    "semantic_hash": "408ae12577837cfb393a9241de8162ef"
+  },
+  "system_test.go": {
+    "mtime": 1785856546.409051,
+    "seen": 1787222565.7060857,
+    "ast_hash": "6b39dbf06e9a56a06d6d72cf1a6ed80a",
+    "semantic_hash": "6b39dbf06e9a56a06d6d72cf1a6ed80a"
+  },
+  "ui.go": {
+    "mtime": 1785856146.845112,
+    "seen": 1787222565.7060869,
+    "ast_hash": "352b41d0f45cf4aa68c8b2e0310e609f",
+    "semantic_hash": "352b41d0f45cf4aa68c8b2e0310e609f"
+  },
+  ".codex/skills/graphify/SKILL.md": {
+    "mtime": 1787222526.3523126,
+    "seen": 1787223221.281803,
+    "ast_hash": "212b55d95333d84e14262f8ec83faa2b",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/add-watch.md": {
+    "mtime": 1787219157.2236962,
+    "seen": 1787223221.281805,
+    "ast_hash": "d59d027fe449f06aa03905a01184e779",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/exports.md": {
+    "mtime": 1787219157.2236962,
+    "seen": 1787223221.2818067,
+    "ast_hash": "9da2a2152e60a22f07f05fed5158f287",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/extraction-spec.md": {
+    "mtime": 1787219157.2236962,
+    "seen": 1787223221.2818077,
+    "ast_hash": "bf895ec4d4e40f5f66f7d31c2a9bd4a7",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/github-and-merge.md": {
+    "mtime": 1787219157.2236962,
+    "seen": 1787223221.2818084,
+    "ast_hash": "cde13df085e4c492aeb7ba298a996d0d",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/hooks.md": {
+    "mtime": 1787219157.2236962,
+    "seen": 1787223221.2818093,
+    "ast_hash": "3f545db6ce646650bb9de588f5512a27",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/query.md": {
+    "mtime": 1787219157.2236962,
+    "seen": 1787223221.2818105,
+    "ast_hash": "3c46f8ad006874260614ed8657d02307",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/transcribe.md": {
+    "mtime": 1787219157.2236962,
+    "seen": 1787223221.2818115,
+    "ast_hash": "67b6a5fa6c0974e18f60db9f8932fbd8",
+    "semantic_hash": ""
+  },
+  ".codex/skills/graphify/references/update.md": {
+    "mtime": 1787219157.2236962,
+    "seen": 1787223221.2818122,
+    "ast_hash": "9378bd03d56baaf78bd738ab3848f142",
+    "semantic_hash": ""
+  },
+  ".github/workflows/apt-repository.yml": {
+    "mtime": 1787223130.274744,
+    "seen": 1787223221.2818131,
+    "ast_hash": "8da653f9b5494efc72d1b710f57dc6b1",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1787222629.7724926,
+    "seen": 1787223221.2818143,
+    "ast_hash": "72d7dec0cdd3a45d3ef9bbbb54c3f63b",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1787223104.105379,
+    "seen": 1787223221.2818153,
+    "ast_hash": "a560b6280210fb9928bd2159f66ed3ff",
+    "semantic_hash": ""
+  },
+  "packaging/apt/index.html": {
+    "mtime": 1787223082.8614,
+    "seen": 1787223221.281816,
+    "ast_hash": "50b431f396ac81e6d26ef09027f3feda",
+    "semantic_hash": ""
+  },
+  "image.png": {
+    "mtime": 1785855172.323421,
+    "seen": 1787223221.2818167,
+    "ast_hash": "d3a274b1d9748d012a3dab18579991b3",
+    "semantic_hash": ""
+  }
+}

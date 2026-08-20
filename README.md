@@ -21,6 +21,20 @@ sudo dnf copr enable tareqarnaout/tareqtop
 sudo dnf install tareqtop
 ```
 
+## Install on Ubuntu or Debian
+
+Once enabled, the signed APT repository publishes `amd64` packages:
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://tareqarnaout.github.io/tareqtop/tareqtop-archive-keyring.gpg \
+  | sudo tee /etc/apt/keyrings/tareqtop-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/tareqtop-archive-keyring.gpg] https://tareqarnaout.github.io/tareqtop stable main" \
+  | sudo tee /etc/apt/sources.list.d/tareqtop.list
+sudo apt update
+sudo apt install tareqtop
+```
+
 Then launch it in read-only mode:
 
 ```sh
@@ -90,3 +104,23 @@ dist-git lookaside source archive and will fail for this repository.
 
 Enable Fedora 43 and newer COPR chroots. Fedora 42 only provides Go 1.24,
 while TareqTop's security-fixed dependencies require Go 1.25 or newer.
+
+## Publishing the APT repository
+
+The `Publish APT repository` GitHub Actions workflow builds a Debian package,
+creates signed APT metadata, and deploys the repository to GitHub Pages when a
+version tag such as `v0.1.0` is pushed.
+
+Before the first release:
+
+1. Create a dedicated GPG signing key for the repository.
+2. Add its ASCII-armored private key as the repository secret
+   `APT_GPG_PRIVATE_KEY`.
+3. Add its passphrase as `APT_GPG_PASSPHRASE` (an empty secret is supported for
+   an unprotected CI-only key).
+4. In GitHub repository settings, set Pages **Source** to **GitHub Actions**.
+5. Push a matching release tag, for example `git tag v0.1.0` followed by
+   `git push origin v0.1.0`.
+
+The public key is exported by the workflow and served alongside the repository;
+never commit the private signing key.
