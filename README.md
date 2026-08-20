@@ -27,10 +27,8 @@ Once enabled, the signed APT repository publishes `amd64` packages:
 
 ```sh
 sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://tareqarnaout.github.io/tareqtop/tareqtop-archive-keyring.gpg \
-  | sudo tee /etc/apt/keyrings/tareqtop-archive-keyring.gpg >/dev/null
-echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/tareqtop-archive-keyring.gpg] https://tareqarnaout.github.io/tareqtop stable main" \
-  | sudo tee /etc/apt/sources.list.d/tareqtop.list
+curl -fsSL https://tareqarnaout.github.io/tareqtop/tareqtop-archive-keyring.gpg | sudo tee /etc/apt/keyrings/tareqtop-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/tareqtop-archive-keyring.gpg] https://tareqarnaout.github.io/tareqtop stable main" | sudo tee /etc/apt/sources.list.d/tareqtop.list
 sudo apt update
 sudo apt install tareqtop
 ```
