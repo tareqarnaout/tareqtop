@@ -107,10 +107,11 @@ jobs:
             > apt-repo/tareqtop-archive-keyring.gpg
 
       - name: Upload Debian package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tareqtop_${{ steps.version.outputs.version }}_amd64
-          path: ../tareqtop_*_amd64.deb
+          path: apt-repo/pool/main/t/tareqtop/tareqtop_*_amd64.deb
+          if-no-files-found: error
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
