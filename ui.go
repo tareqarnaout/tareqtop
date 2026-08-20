@@ -379,14 +379,15 @@ func (a *monitorApp) render() {
 	header.SetRect(0, 0, w, 3)
 	items = append(items, header)
 
-	cpu := widgets.NewGauge()
-	block(&cpu.Block, fmt.Sprintf("CPU · %d CORES", a.snapshot.Cores))
-	cpu.Percent = clampPercent(a.snapshot.CPUPercent)
-	cpu.Label = fmt.Sprintf("%5.1f%%", a.snapshot.CPUPercent)
-	cpu.BarColor = colorCyan
-	cpu.LabelStyle = ui.NewStyle(colorText)
-	cpu.BarLabelStyle = ui.NewStyle(colorBackground)
-	cpu.SetRect(0, 3, w/2, 7)
+	maxCoreRows := max(2, min(10, h-24))
+	coreText, coreRows := coreUsageText(a.snapshot.CoreCPU, max(1, w/2-2), maxCoreRows)
+	metricBottom := 3 + max(4, coreRows+2)
+	cpu := widgets.NewParagraph()
+	block(&cpu.Block, fmt.Sprintf("CPU · %5.1f%% · %d CORES", a.snapshot.CPUPercent, a.snapshot.Cores))
+	cpu.Text = coreText
+	cpu.TextStyle = ui.NewStyle(colorText)
+	cpu.VerticalAlignment = ui.AlignMiddle
+	cpu.SetRect(0, 3, w/2, metricBottom)
 	items = append(items, cpu)
 
 	memoryPercent := percent(a.snapshot.MemoryUsed, a.snapshot.MemoryTotal)
@@ -397,7 +398,7 @@ func (a *monitorApp) render() {
 	memory.BarColor = colorGreen
 	memory.LabelStyle = ui.NewStyle(colorText)
 	memory.BarLabelStyle = ui.NewStyle(colorBackground)
-	memory.SetRect(w/2, 3, w, 7)
+	memory.SetRect(w/2, 3, w, metricBottom)
 	items = append(items, memory)
 
 	disk := ratePanel(
@@ -409,7 +410,8 @@ func (a *monitorApp) render() {
 		colorGreen,
 		colorAmber,
 	)
-	disk.SetRect(0, 7, w/2, 14)
+	ioBottom := metricBottom + 7
+	disk.SetRect(0, metricBottom, w/2, ioBottom)
 	items = append(items, disk)
 
 	network := ratePanel(
@@ -421,7 +423,7 @@ func (a *monitorApp) render() {
 		colorCyan,
 		colorPurple,
 	)
-	network.SetRect(w/2, 7, w, 14)
+	network.SetRect(w/2, metricBottom, w, ioBottom)
 	items = append(items, network)
 
 	stats := widgets.NewParagraph()
@@ -429,11 +431,12 @@ func (a *monitorApp) render() {
 	stats.TextStyle = ui.NewStyle(colorText)
 	stats.Text = fmt.Sprintf("  Tasks [%-4d](fg:white,mod:bold)  Running [%-3d](fg:green,mod:bold)  Threads [%-5d](fg:white,mod:bold)  Load [%.2f  %.2f  %.2f](fg:yellow,mod:bold)  Uptime [%s](fg:skyblue,mod:bold)  Swap [%s/%s](fg:grey)", len(a.snapshot.Processes), a.snapshot.Running, a.snapshot.Threads, a.snapshot.Load[0], a.snapshot.Load[1], a.snapshot.Load[2], formatUptime(a.snapshot.Uptime), formatBytes(a.snapshot.SwapUsed), formatBytes(a.snapshot.SwapTotal))
 	stats.VerticalAlignment = ui.AlignMiddle
-	stats.SetRect(0, 14, w, 18)
+	statsBottom := ioBottom + 4
+	stats.SetRect(0, ioBottom, w, statsBottom)
 	items = append(items, stats)
 
-	a.table = a.processTable(w, h-21)
-	a.table.SetRect(0, 18, w, h-3)
+	a.table = a.processTable(w, h-3-statsBottom)
+	a.table.SetRect(0, statsBottom, w, h-3)
 	items = append(items, a.table)
 
 	footer := widgets.NewParagraph()
@@ -683,6 +686,52 @@ func percent(used, total uint64) float64 {
 		return 0
 	}
 	return float64(used) / float64(total) * 100
+}
+
+func coreUsageText(cores []CPUCoreUsage, width, maxRows int) (string, int) {
+	if len(cores) == 0 {
+		return "[waiting for next sample](fg:grey)", 1
+	}
+	const tokenWidth = 9
+	perRow := max(1, width/tokenWidth)
+	capacity := max(1, perRow*max(1, maxRows))
+	displayed := len(cores)
+	hidden := 0
+	if displayed > capacity {
+		displayed = max(0, capacity-1)
+		hidden = len(cores) - displayed
+	}
+
+	tokens := make([]string, 0, min(len(cores), capacity))
+	for _, core := range cores[:displayed] {
+		value := max(0.0, min(100.0, core.Percent))
+		tokens = append(tokens, fmt.Sprintf("[C%d](fg:grey)[ %3.0f%%](fg:%s,mod:bold)", core.ID, value, coreHeatColor(value)))
+	}
+	if hidden > 0 {
+		tokens = append(tokens, fmt.Sprintf("[+%d more](fg:grey)", hidden))
+	}
+
+	var rows []string
+	for start := 0; start < len(tokens); start += perRow {
+		end := min(len(tokens), start+perRow)
+		rows = append(rows, strings.Join(tokens[start:end], " "))
+	}
+	return strings.Join(rows, "\n"), max(1, len(rows))
+}
+
+func coreHeatColor(value float64) string {
+	switch {
+	case value >= 85:
+		return "crimson"
+	case value >= 60:
+		return "orange"
+	case value >= 25:
+		return "yellow"
+	case value >= 1:
+		return "skyblue"
+	default:
+		return "grey"
+	}
 }
 
 func appendHistory(history []float64, value float64) []float64 {

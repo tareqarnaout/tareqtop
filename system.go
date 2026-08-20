@@ -42,8 +42,14 @@ const (
 	maxProcMetadataBytes = 64 << 10
 )
 
+type CPUCoreUsage struct {
+	ID      int
+	Percent float64
+}
+
 type Snapshot struct {
 	CPUPercent         float64
+	CoreCPU            []CPUCoreUsage
 	MemoryTotal        uint64
 	MemoryUsed         uint64
 	SwapTotal          uint64
@@ -62,39 +68,61 @@ type Snapshot struct {
 }
 
 type Sampler struct {
-	procRoot      string
-	previousTotal uint64
-	previousIdle  uint64
-	processTicks  map[int]uint64
-	usernames     map[string]string
-	previousAt    time.Time
-	diskRead      uint64
-	diskWrite     uint64
-	networkRx     uint64
-	networkTx     uint64
-	diskReady     bool
-	networkReady  bool
+	procRoot        string
+	previousTotal   uint64
+	previousIdle    uint64
+	previousCoreCPU map[int]cpuCounters
+	processTicks    map[int]uint64
+	usernames       map[string]string
+	previousAt      time.Time
+	diskRead        uint64
+	diskWrite       uint64
+	networkRx       uint64
+	networkTx       uint64
+	diskReady       bool
+	networkReady    bool
 }
 
 func NewSampler(root string) *Sampler {
-	return &Sampler{procRoot: root, processTicks: make(map[int]uint64), usernames: make(map[string]string)}
+	return &Sampler{
+		procRoot:        root,
+		previousCoreCPU: make(map[int]cpuCounters),
+		processTicks:    make(map[int]uint64),
+		usernames:       make(map[string]string),
+	}
 }
 
 func (s *Sampler) Sample() (Snapshot, error) {
 	var snap Snapshot
 	snap.CapturedAt = time.Now()
-	snap.Cores = runtime.NumCPU()
 
-	total, idle, err := readCPU(filepath.Join(s.procRoot, "stat"))
+	aggregate, cores, err := readCPUStats(filepath.Join(s.procRoot, "stat"))
 	if err != nil {
 		return snap, err
 	}
-	deltaTotal := total - s.previousTotal
-	deltaIdle := idle - s.previousIdle
-	if s.previousTotal != 0 && deltaTotal > 0 {
-		snap.CPUPercent = 100 * float64(deltaTotal-deltaIdle) / float64(deltaTotal)
+	total, idle := aggregate.total, aggregate.idle
+	var deltaTotal uint64
+	if total >= s.previousTotal && idle >= s.previousIdle {
+		deltaTotal = total - s.previousTotal
+	}
+	if s.previousTotal != 0 {
+		snap.CPUPercent = cpuUsageSince(cpuCounters{total: s.previousTotal, idle: s.previousIdle}, aggregate)
 	}
 	s.previousTotal, s.previousIdle = total, idle
+	snap.Cores = len(cores)
+	if snap.Cores == 0 {
+		snap.Cores = runtime.NumCPU()
+	}
+	nextCoreCPU := make(map[int]cpuCounters, len(cores))
+	for _, current := range cores {
+		usage := CPUCoreUsage{ID: current.id}
+		if previous, ok := s.previousCoreCPU[current.id]; ok {
+			usage.Percent = cpuUsageSince(previous, current)
+		}
+		snap.CoreCPU = append(snap.CoreCPU, usage)
+		nextCoreCPU[current.id] = current
+	}
+	s.previousCoreCPU = nextCoreCPU
 
 	mem, err := readMemory(filepath.Join(s.procRoot, "meminfo"))
 	if err != nil {
@@ -252,34 +280,96 @@ func readNetworkCounters(procPath, sysPath string) (received, sent uint64, err e
 	return received, sent, scanner.Err()
 }
 
-func readCPU(path string) (total, idle uint64, err error) {
+type cpuCounters struct {
+	idle  uint64
+	id    int
+	total uint64
+}
+
+func readCPUStats(path string) (cpuCounters, []cpuCounters, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return 0, 0, err
+		return cpuCounters{}, nil, err
 	}
 	defer file.Close()
-	line, err := bufio.NewReader(file).ReadString('\n')
-	if err != nil {
-		return 0, 0, err
-	}
-	fields := strings.Fields(line)
-	if len(fields) < 5 || fields[0] != "cpu" {
-		return 0, 0, errors.New("invalid /proc/stat CPU line")
-	}
-	values := make([]uint64, 0, len(fields)-1)
-	for _, field := range fields[1:] {
-		value, parseErr := strconv.ParseUint(field, 10, 64)
+
+	aggregate := cpuCounters{id: -1}
+	var cores []cpuCounters
+	foundAggregate := false
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) == 0 || (fields[0] != "cpu" && !strings.HasPrefix(fields[0], "cpu")) {
+			if foundAggregate {
+				break
+			}
+			continue
+		}
+		if len(fields) < 5 {
+			return cpuCounters{}, nil, errors.New("invalid /proc/stat CPU line")
+		}
+		counters, parseErr := parseCPUCounters(fields)
 		if parseErr != nil {
-			return 0, 0, parseErr
+			return cpuCounters{}, nil, parseErr
+		}
+		if fields[0] == "cpu" {
+			counters.id = -1
+			aggregate = counters
+			foundAggregate = true
+			continue
+		}
+		id, parseErr := strconv.Atoi(strings.TrimPrefix(fields[0], "cpu"))
+		if parseErr != nil {
+			return cpuCounters{}, nil, errors.New("invalid /proc/stat CPU identifier")
+		}
+		counters.id = id
+		cores = append(cores, counters)
+	}
+	if err := scanner.Err(); err != nil {
+		return cpuCounters{}, nil, err
+	}
+	if !foundAggregate {
+		return cpuCounters{}, nil, errors.New("missing /proc/stat aggregate CPU line")
+	}
+	return aggregate, cores, nil
+}
+
+func parseCPUCounters(fields []string) (cpuCounters, error) {
+	var counters cpuCounters
+	values := make([]uint64, 0, len(fields)-1)
+	for index, field := range fields[1:] {
+		value, err := strconv.ParseUint(field, 10, 64)
+		if err != nil {
+			return cpuCounters{}, err
 		}
 		values = append(values, value)
-		total += value
+		// guest and guest_nice are already included in user and nice.
+		if index < 8 {
+			counters.total += value
+		}
 	}
-	idle = values[3]
+	counters.idle = values[3]
 	if len(values) > 4 {
-		idle += values[4]
+		counters.idle += values[4]
 	}
-	return total, idle, nil
+	return counters, nil
+}
+
+func readCPU(path string) (total, idle uint64, err error) {
+	aggregate, _, err := readCPUStats(path)
+	return aggregate.total, aggregate.idle, err
+}
+
+func cpuUsageSince(previous, current cpuCounters) float64 {
+	if current.total <= previous.total || current.idle < previous.idle {
+		return 0
+	}
+	deltaTotal := current.total - previous.total
+	deltaIdle := current.idle - previous.idle
+	if deltaIdle >= deltaTotal {
+		return 0
+	}
+	return 100 * float64(deltaTotal-deltaIdle) / float64(deltaTotal)
 }
 
 func readMemory(path string) (map[string]uint64, error) {

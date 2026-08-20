@@ -18,13 +18,71 @@ func writeFixture(t *testing.T, dir, name, contents string) {
 
 func TestReadCPU(t *testing.T) {
 	dir := t.TempDir()
-	writeFixture(t, dir, "stat", "cpu  100 20 30 400 10 5 2 1\n")
+	writeFixture(t, dir, "stat", "cpu  100 20 30 400 10 5 2 1 99 88\ncpu0 50 10 10 200 5\ncpu2 50 10 20 200 5\nintr 123\n")
 	total, idle, err := readCPU(filepath.Join(dir, "stat"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if total != 568 || idle != 410 {
 		t.Fatalf("total=%d idle=%d", total, idle)
+	}
+	aggregate, cores, err := readCPUStats(filepath.Join(dir, "stat"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if aggregate.total != total || aggregate.idle != idle {
+		t.Fatalf("aggregate=%#v", aggregate)
+	}
+	if len(cores) != 2 || cores[0].id != 0 || cores[1].id != 2 {
+		t.Fatalf("unexpected core counters: %#v", cores)
+	}
+}
+
+func TestCPUUsageSince(t *testing.T) {
+	previous := cpuCounters{total: 100, idle: 50}
+	current := cpuCounters{total: 140, idle: 60}
+	if got := cpuUsageSince(previous, current); got != 75 {
+		t.Fatalf("cpuUsageSince = %.1f, want 75", got)
+	}
+	if got := cpuUsageSince(current, previous); got != 0 {
+		t.Fatalf("counter reset usage = %.1f, want 0", got)
+	}
+}
+
+func TestCoreUsageText(t *testing.T) {
+	cores := []CPUCoreUsage{{ID: 0, Percent: 0}, {ID: 1, Percent: 25}, {ID: 2, Percent: 60}, {ID: 3, Percent: 90}}
+	text, rows := coreUsageText(cores, 18, 1)
+	if rows != 1 || !strings.Contains(text, "C0") || !strings.Contains(text, "+3 more") || strings.Contains(text, "C1") {
+		t.Fatalf("compact core layout = %q (%d rows)", text, rows)
+	}
+	if coreHeatColor(90) != "crimson" || coreHeatColor(60) != "orange" || coreHeatColor(25) != "yellow" || coreHeatColor(1) != "skyblue" {
+		t.Fatal("core heat thresholds are incorrect")
+	}
+}
+
+func TestSamplerPerCoreCPU(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir, "stat", "cpu 100 0 0 100\ncpu0 50 0 0 50\ncpu1 50 0 0 50\n")
+	writeFixture(t, dir, "meminfo", "MemTotal: 1000 kB\nMemAvailable: 500 kB\n")
+	writeFixture(t, dir, "loadavg", "0.1 0.2 0.3 1/1 1\n")
+	writeFixture(t, dir, "uptime", "100.0 50.0\n")
+
+	sampler := NewSampler(dir)
+	first, err := sampler.Sample()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first.CoreCPU) != 2 || first.CoreCPU[0].Percent != 0 || first.CoreCPU[1].Percent != 0 {
+		t.Fatalf("first core sample = %#v", first.CoreCPU)
+	}
+
+	writeFixture(t, dir, "stat", "cpu 170 0 0 130\ncpu0 90 0 0 60\ncpu1 80 0 0 70\n")
+	second, err := sampler.Sample()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.CPUPercent != 70 || len(second.CoreCPU) != 2 || second.CoreCPU[0].Percent != 80 || second.CoreCPU[1].Percent != 60 {
+		t.Fatalf("second CPU sample = aggregate %.1f, cores %#v", second.CPUPercent, second.CoreCPU)
 	}
 }
 

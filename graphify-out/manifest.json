@@ -12,22 +12,22 @@
     "semantic_hash": "134c30a323458b8537716c4940e11d94"
   },
   "system.go": {
-    "mtime": 1785856546.409051,
-    "seen": 1787222565.706084,
-    "ast_hash": "408ae12577837cfb393a9241de8162ef",
-    "semantic_hash": "408ae12577837cfb393a9241de8162ef"
+    "mtime": 1787225881.4084346,
+    "seen": 1787225904.4567852,
+    "ast_hash": "fa69e9d19e106db806a7adab7374e48e",
+    "semantic_hash": ""
   },
   "system_test.go": {
-    "mtime": 1785856546.409051,
-    "seen": 1787222565.7060857,
-    "ast_hash": "6b39dbf06e9a56a06d6d72cf1a6ed80a",
-    "semantic_hash": "6b39dbf06e9a56a06d6d72cf1a6ed80a"
+    "mtime": 1787225817.6199794,
+    "seen": 1787225841.9461179,
+    "ast_hash": "b233aa7edf19db0dff4e55d814004705",
+    "semantic_hash": ""
   },
   "ui.go": {
-    "mtime": 1785856146.845112,
-    "seen": 1787222565.7060869,
-    "ast_hash": "352b41d0f45cf4aa68c8b2e0310e609f",
-    "semantic_hash": "352b41d0f45cf4aa68c8b2e0310e609f"
+    "mtime": 1787225738.3324137,
+    "seen": 1787225841.946119,
+    "ast_hash": "6ff2225ed936eae8df59e0273c16c962",
+    "semantic_hash": ""
   },
   ".codex/skills/graphify/SKILL.md": {
     "mtime": 1787222526.3523126,
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/apt-repository.yml": {
-    "mtime": 1787223130.274744,
-    "seen": 1787223221.2818131,
-    "ast_hash": "8da653f9b5494efc72d1b710f57dc6b1",
+    "mtime": 1787224291.3590984,
+    "seen": 1787225260.440012,
+    "ast_hash": "4dc91e1b7baeca85754b69f64d6ec836",
     "semantic_hash": ""
   },
   "AGENTS.md": {
@@ -96,21 +96,27 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1787223267.115281,
-    "seen": 1787223937.7159572,
-    "ast_hash": "6d6c2bebb1ee260cb4bc604c5cca0b39",
+    "mtime": 1787225581.550295,
+    "seen": 1787225841.9466696,
+    "ast_hash": "0f7b7d112db10b394eb2e5e50921582e",
     "semantic_hash": ""
   },
   "packaging/apt/index.html": {
-    "mtime": 1787223082.8614,
-    "seen": 1787223221.281816,
-    "ast_hash": "50b431f396ac81e6d26ef09027f3feda",
+    "mtime": 1787225200.7052991,
+    "seen": 1787225260.4400148,
+    "ast_hash": "1b8e3c3cd3b05a7b55775dcb60fd3719",
     "semantic_hash": ""
   },
   "image.png": {
     "mtime": 1785855172.323421,
     "seen": 1787223221.2818167,
     "ast_hash": "d3a274b1d9748d012a3dab18579991b3",
+    "semantic_hash": ""
+  },
+  ".codex/hooks.json": {
+    "mtime": 1787222526.3546093,
+    "seen": 1787225260.4399905,
+    "ast_hash": "",
     "semantic_hash": ""
   }
 }

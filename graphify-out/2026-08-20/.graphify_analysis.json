@@ -1,0 +1,277 @@
+{
+  "communities": {
+    "0": [
+      "go_type_github_com_metaspartan_gotui_v5_event",
+      "go_type_github_com_metaspartan_gotui_v5_widgets_input",
+      "system_sortprocesses",
+      "task_manager_terminal_displayentry",
+      "task_manager_terminal_monitorapp",
+      "task_manager_terminal_monitorapp_adjustzoom",
+      "task_manager_terminal_monitorapp_applyfrozenorder",
+      "task_manager_terminal_monitorapp_beginsearch",
+      "task_manager_terminal_monitorapp_beginterminate",
+      "task_manager_terminal_monitorapp_entries",
+      "task_manager_terminal_monitorapp_handleclick",
+      "task_manager_terminal_monitorapp_move",
+      "task_manager_terminal_monitorapp_processes",
+      "task_manager_terminal_monitorapp_refresh",
+      "task_manager_terminal_monitorapp_selectedentry",
+      "task_manager_terminal_monitorapp_selectedprocess",
+      "task_manager_terminal_monitorapp_setsort",
+      "task_manager_terminal_monitorapp_terminateselected",
+      "task_manager_terminal_monitorapp_toggleexpanded",
+      "task_manager_terminal_monitorapp_togglefreeze",
+      "task_manager_terminal_monitorapp_togglegrouping",
+      "task_manager_terminal_monitorapp_zoomlabel",
+      "task_manager_terminal_sortmode",
+      "ui_entryidentity",
+      "ui_strconvitoa"
+    ],
+    "1": [
+      "go_type_testing_t",
+      "main",
+      "main_main",
+      "system_test",
+      "system_test_testapplicationname",
+      "system_test_testformatting",
+      "system_test_testfreezekeepsprocessorderwhilemetricschange",
+      "system_test_testgroupedentries",
+      "system_test_testparseappunit",
+      "system_test_testreadcpu",
+      "system_test_testreaddiskcounters",
+      "system_test_testreadflatpakidfrommetadata",
+      "system_test_testreadlimitedfilecapsprocesstext",
+      "system_test_testreadmemory",
+      "system_test_testreadnetworkcounters",
+      "system_test_testreadprocessstarttime",
+      "system_test_testresolveprocessgroupsfromparent",
+      "system_test_testsanitizedisplaytext",
+      "system_test_testsortprocesses",
+      "system_test_testterminationisoptin",
+      "system_test_testzoomdensityisclamped",
+      "system_test_writefixture",
+      "ui_newmonitorapp"
+    ],
+    "2": [
+      "go_type_github_com_metaspartan_gotui_v5_block",
+      "go_type_github_com_metaspartan_gotui_v5_color",
+      "go_type_github_com_metaspartan_gotui_v5_drawable",
+      "go_type_github_com_metaspartan_gotui_v5_widgets_sparklinegroup",
+      "system_formatbytes",
+      "task_manager_terminal_monitorapp_helpmodal",
+      "task_manager_terminal_monitorapp_render",
+      "task_manager_terminal_monitorapp_searchmodal",
+      "ui_block",
+      "ui_percent",
+      "ui_ratepanel"
+    ],
+    "3": [
+      "system",
+      "system_applicationidname",
+      "system_applicationname",
+      "system_parseappunit",
+      "system_readcgroupappid",
+      "system_readflatpakid",
+      "system_readlimitedfile",
+      "system_unescapesystemd",
+      "task_manager_terminal_sampler_readprocess"
+    ],
+    "4": [
+      "go_type_time_time",
+      "system_newsampler",
+      "system_readdiskcounters",
+      "system_readnetworkcounters",
+      "task_manager_terminal_sampler",
+      "task_manager_terminal_sampler_readusername",
+      "task_manager_terminal_sampler_sampleiorates",
+      "task_manager_terminal_snapshot"
+    ],
+    "5": [
+      "system_test_testusageheatcolors",
+      "ui",
+      "ui_clamppercent",
+      "ui_cpuheatcolor",
+      "ui_cpuusagecell",
+      "ui_memoryheatcolor",
+      "ui_memoryusagecell",
+      "ui_selectedcpucell"
+    ],
+    "6": [
+      "go_type_github_com_metaspartan_gotui_v5_widgets_table",
+      "system_formatcputime",
+      "task_manager_terminal_monitorapp_confirmmodal",
+      "task_manager_terminal_monitorapp_processtable",
+      "task_manager_terminal_monitorapp_sortlabel",
+      "ui_sanitizedisplaytext",
+      "ui_truncate"
+    ],
+    "7": [
+      "go_type_time_duration",
+      "system_readcpu",
+      "system_readload",
+      "system_readmemory",
+      "system_readuptime",
+      "task_manager_terminal_sampler_sample",
+      "ui_formatuptime"
+    ],
+    "8": [
+      "system_readprocessstarttime",
+      "system_resolveprocessgroups",
+      "task_manager_terminal_appgroup",
+      "task_manager_terminal_process",
+      "task_manager_terminal_sampler_terminate"
+    ],
+    "9": [
+      "system_test_testrateformattingandhistory",
+      "ui_appendhistory",
+      "ui_formatrate"
+    ],
+    "10": [
+      "pkg_tareqtop"
+    ]
+  },
+  "cohesion": {
+    "0": 0.15333333333333332,
+    "1": 0.19367588932806323,
+    "2": 0.2545454545454545,
+    "3": 0.4444444444444444,
+    "4": 0.2857142857142857,
+    "5": 0.4642857142857143,
+    "6": 0.3333333333333333,
+    "7": 0.2857142857142857,
+    "8": 0.4,
+    "9": 0.6666666666666666,
+    "10": 1.0
+  },
+  "gods": [
+    {
+      "id": "task_manager_terminal_monitorapp",
+      "label": "monitorApp",
+      "degree": 30
+    },
+    {
+      "id": "task_manager_terminal_process",
+      "label": "Process",
+      "degree": 10
+    },
+    {
+      "id": "system_test_writefixture",
+      "label": "writeFixture()",
+      "degree": 9
+    },
+    {
+      "id": "task_manager_terminal_sampler",
+      "label": "Sampler",
+      "degree": 9
+    },
+    {
+      "id": "ui_newmonitorapp",
+      "label": "newMonitorApp()",
+      "degree": 8
+    },
+    {
+      "id": "ui_block",
+      "label": "block()",
+      "degree": 8
+    },
+    {
+      "id": "task_manager_terminal_displayentry",
+      "label": "displayEntry",
+      "degree": 7
+    },
+    {
+      "id": "task_manager_terminal_snapshot",
+      "label": "Snapshot",
+      "degree": 7
+    },
+    {
+      "id": "system_sortprocesses",
+      "label": "sortProcesses()",
+      "degree": 6
+    },
+    {
+      "id": "system_readlimitedfile",
+      "label": "readLimitedFile()",
+      "degree": 6
+    }
+  ],
+  "surprises": [
+    {
+      "source": "TestSortProcesses()",
+      "target": "sortProcesses()",
+      "source_files": [
+        "system_test.go",
+        "system.go"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "main()",
+      "target": "newMonitorApp()",
+      "source_files": [
+        "main.go",
+        "ui.go"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; peripheral node `main()` unexpectedly reaches hub `newMonitorApp()`"
+    },
+    {
+      "source": "TestApplicationName()",
+      "target": "applicationName()",
+      "source_files": [
+        "system_test.go",
+        "system.go"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "TestFormatting()",
+      "target": "formatBytes()",
+      "source_files": [
+        "system_test.go",
+        "system.go"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "TestFormatting()",
+      "target": "formatUptime()",
+      "source_files": [
+        "system_test.go",
+        "ui.go"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `monitorApp` connect `Community 0` to `Community 1`, `Community 2`, `Community 4`, `Community 5`, `Community 6`?",
+      "why": "High betweenness centrality (0.339) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `newMonitorApp()` connect `Community 1` to `Community 0`, `Community 4`, `Community 5`?",
+      "why": "High betweenness centrality (0.122) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `Sampler` connect `Community 4` to `Community 0`, `Community 8`, `Community 3`, `Community 7`?",
+      "why": "High betweenness centrality (0.078) - this node is a cross-community bridge."
+    },
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `tareqtop` to the rest of the system?",
+      "why": "1 weakly-connected nodes found - possible documentation gaps or missing edges."
+    }
+  ]
+}

@@ -8,6 +8,8 @@ A polished, keyboard-first Linux process manager inspired by `htop`, built with 
 
 It reads live metrics directly from Linux `/proc`; no daemon or elevated privileges are required for monitoring. The dashboard includes CPU and memory meters plus independent Disk I/O and Network receive/send sparklines.
 
+CPU activity is shown for each logical core, with aggregate usage in the panel title.
+
 ## Demo
 
 ![TareqTop process monitor demo](image.png)
